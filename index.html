@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ஆட்டோ பார்ட்ஸ் 1.5 கி.மீ ரிமைண்டர்</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #f4f6f8;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 15px;
+        }
+        .container {
+            max-width: 500px;
+            margin: auto;
+        }
+        h2 {
+            text-align: center;
+            color: #0d47a1;
+            margin-bottom: 15px;
+        }
+        .card {
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+        input, textarea, button {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin-top: 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+        button {
+            background-color: #0d47a1;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button.secondary {
+            background-color: #2e7d32;
+        }
+        button.edit-btn {
+            background-color: #1565c0;
+            padding: 7px 12px;
+            font-size: 13px;
+            width: auto;
+            margin-right: 5px;
+        }
+        button.reset-btn {
+            background-color: #ef6c00;
+            padding: 7px 12px;
+            font-size: 13px;
+            width: auto;
+            margin-right: 5px;
+        }
+        button.danger {
+            background-color: #c62828;
+            padding: 7px 12px;
+            font-size: 13px;
+            width: auto;
+        }
+        .status-box {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 5px solid #0d47a1;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .shop-item {
+            border-bottom: 1px solid #e0e0e0;
+            padding: 14px 0;
+        }
+        .shop-item:last-child {
+            border-bottom: none;
+        }
+        .shop-label {
+            font-size: 12px;
+            color: #555;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 2px;
+        }
+        .shop-title {
+            font-size: 17px;
+            color: #0d47a1;
+            font-weight: bold;
+        }
+        .distance-badge {
+            display: inline-block;
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 3px 9px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+        .items-box {
+            background: #f8f9fa;
+            border-left: 3px solid #2e7d32;
+            padding: 8px 10px;
+            margin: 8px 0;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #222;
+        }
+        .alert-active {
+            background: #ffebee !important;
+            border: 2px solid #c62828;
+            padding: 12px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ஆட்டோ பார்ட்ஸ் GPS ரிமைண்டர்</h2>
+
+    <div class="status-box" id="statusBox">
+        நிலை: கண்காணிப்பு தொடங்கப்படவில்லை.
+    </div>
+    <button class="secondary" id="trackBtn" onclick="toggleTracking()">பயணத்தைத் தொடங்கு (GPS ON)</button>
+
+    <div class="card" style="margin-top: 15px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+            <strong>சேமிக்கப்பட்ட கடைகள் (1.5 கி.மீ அலர்ட்)</strong>
+            <button type="button" class="reset-btn" style="margin-top:0;" onclick="resetAllAlerts()">அனைத்து அலர்ட் ரீசெட்</button>
+        </div>
+        <div id="shopList"></div>
+    </div>
+
+    <div class="card">
+        <strong>புதிய கடையைச் சேர்க்கவும்</strong>
+        <input type="text" id="shopName" placeholder="கடையின் பெயர்">
+        <input type="text" id="coords" placeholder="Google Maps எண்கள் (எ.கா: 11.390690, 77.891445)">
+        <button type="button" style="background:#546e7a; font-size:13px;" onclick="useCurrentLocation()">
+            நான் இப்போது இருக்கும் இடத்தை எடு (Current GPS)
+        </button>
+        <textarea id="items" rows="2" placeholder="வாங்க வேண்டிய பொருட்கள் (விருப்பமெனில்)"></textarea>
+        <button onclick="addShop()">கடையைச் சேமி</button>
+    </div>
+</div>
+
+<script>
+    const defaultShops = [
+        {
+            id: 101,
+            name: "Vinayaga hyd (Vinayaga)",
+            lat: 11.390690,
+            lng: 77.891445,
+            items: "",
+            alerted: false,
+            lastDistance: null
+        },
+        {
+            id: 102,
+            name: "Trus",
+            lat: 11.388778,
+            lng: 77.893156,
+            items: "",
+            alerted: false,
+            lastDistance: null
+        },
+        {
+            id: 103,
+            name: "SBH",
+            lat: 11.388876,
+            lng: 77.893118,
+            items: "",
+            alerted: false,
+            lastDistance: null
+        },
+        {
+            id: 104,
+            name: "Palaniandaver",
+            lat: 11.389891,
+            lng: 77.893649,
+            items: "",
+            alerted: false,
+            lastDistance: null
+        }
+    ];
+
+    let savedData = localStorage.getItem('autoShops_v2');
+    let shops = savedData ? JSON.parse(savedData) : JSON.parse(JSON.stringify(defaultShops));
+    if (!savedData) {
+        localStorage.setItem('autoShops_v2', JSON.stringify(shops));
+    }
+
+    let watchId = null;
+    let wakeLock = null;
+    let editingShopId = null;
+    const ALERT_RADIUS_KM = 1.5;
+
+    function escapeHtml(text) {
+        if (!text) return "";
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function saveShops(skipRender = false) {
+        localStorage.setItem('autoShops_v2', JSON.stringify(shops));
+        if (!skipRender && editingShopId === null) {
+            renderShops();
+        }
+    }
+
+    function useCurrentLocation() {
+        if (!navigator.geolocation) {
+            alert("உங்கள் போனில் GPS வசதி இல்லை.");
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(pos => {
+            document.getElementById('coords').value =
+                pos.coords.latitude.toFixed(6) + ", " + pos.coords.longitude.toFixed(6);
+        }, err => {
+            alert("இருப்பிடத்தை எடுக்க முடியவில்லை. Location ON ஆக உள்ளதா எனப் பார்க்கவும்.");
+        }, { enableHighAccuracy: true });
+    }
+
+    function addShop() {
+        const name = document.getElementById('shopName').value.trim();
+        const coordsText = document.getElementById('coords').value.trim();
+        const items = document.getElementById('items').value.trim();
+
+        if (!name || !coordsText) {
+            alert("கடையின் பெயர் மற்றும் இருப்பிட எண்களை உள்ளிடவும்.");
+            return;
+        }
+
+        const parts = coordsText.split(',');
+        const lat = parseFloat(parts[0]);
+        const lng = parseFloat(parts[1]);
+
+        if (isNaN(lat) || isNaN(lng)) {
+            alert("சரியான Latitude, Longitude எண்களை உள்ளிடவும்.");
+            return;
+        }
+
+        shops.push({
+            id: Date.now(),
+            name: name,
+            lat: lat,
+            lng: lng,
+            items: items,
+            alerted: false,
+            lastDistance: null
+        });
+
+        document.getElementById('shopName').value = '';
+        document.getElementById('coords').value = '';
+        document.getElementById('items').value = '';
+        saveShops();
+    }
+
+    function startEditItems(id) {
+        editingShopId = id;
+        renderShops();
+    }
+
+    function cancelEdit() {
+        editingShopId = null;
+        renderShops();
+    }
+
+    function saveEditedItems(id) {
+        const inputEl = document.getElementById(`edit-items-${id}`);
+        if (!inputEl) return;
+        const val = inputEl.value.trim();
+        const shop = shops.find(s => s.id === id);
+        if (shop) {
+            shop.items = val;
+            editingShopId = null;
+            saveShops();
+        }
+    }
+
+    function deleteShop(id) {
+        if (!confirm("இந்தக் கடையை பட்டியலில் இருந்து நீக்க வேண்டுமா?")) return;
+        shops = shops.filter(s => s.id !== id);
+        if (editingShopId === id) editingShopId = null;
+        saveShops();
+    }
+
+    function resetAlert(id) {
+        const shop = shops.find(s => s.id === id);
+        if (shop) {
+            shop.alerted = false;
+            saveShops();
+        }
+    }
+
+    function resetAllAlerts() {
+        shops.forEach(s => s.alerted = false);
+        saveShops();
+    }
+
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function playAlarmSound(shopName, items) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.5, ctx.currentTime);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            setTimeout(() => osc.stop(), 1500);
+        } catch (e) {}
+
+        if ('speechSynthesis' in window) {
+            const speechText = items
+                ? `Attention! Approaching shop ${shopName}. Items to buy: ${items}`
+                : `Attention! Approaching shop ${shopName}.`;
+            const msg = new SpeechSynthesisUtterance(speechText);
+            window.speechSynthesis.speak(msg);
+        }
+
+        if (navigator.vibrate) {
+            navigator.vibrate([500, 300, 500, 300, 800]);
+        }
+    }
+
+    async function toggleTracking() {
+        const btn = document.getElementById('trackBtn');
+        const statusBox = document.getElementById('statusBox');
+
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+            if (wakeLock) { wakeLock.release(); wakeLock = null; }
+            btn.innerText = "பயணத்தைத் தொடங்கு (GPS ON)";
+            btn.style.backgroundColor = "#2e7d32";
+            statusBox.innerText = "நிலை: கண்காணிப்பு நிறுத்தப்பட்டது.";
+            return;
+        }
+
+        if (!navigator.geolocation) {
+            alert("GPS வசதி இல்லை.");
+            return;
+        }
+
+        try {
+            if ('wakeLock' in navigator) {
+                wakeLock = await navigator.wakeLock.request('screen');
+            }
+        } catch (e) {}
+
+        btn.innerText = "கண்காணிப்பை நிறுத்து (STOP)";
+        btn.style.backgroundColor = "#c62828";
+
+        watchId = navigator.geolocation.watchPosition(pos => {
+            const curLat = pos.coords.latitude;
+            const curLng = pos.coords.longitude;
+            statusBox.innerHTML = `<strong>GPS இயங்குகிறது</strong><br>தற்போதைய இடம்: ${curLat.toFixed(5)}, ${curLng.toFixed(5)}`;
+
+            let updated = false;
+            shops.forEach(shop => {
+                const dist = getDistanceKm(curLat, curLng, shop.lat, shop.lng);
+                shop.lastDistance = dist.toFixed(2);
+                updated = true;
+
+                if (dist <= ALERT_RADIUS_KM && !shop.alerted) {
+                    shop.alerted = true;
+                    playAlarmSound(shop.name, shop.items);
+                    const itemMsg = shop.items ? `\n\nவாங்க வேண்டிய பொருட்கள்:\n${shop.items}` : "";
+                    alert(`கடையின் பெயர்: ${shop.name}\nஇன்னும் ${dist.toFixed(2)} கி.மீ தூரத்தில் உள்ளது!${itemMsg}`);
+                }
+            });
+
+            if (updated) saveShops();
+        }, err => {
+            statusBox.innerText = "பிழை: GPS சிக்னல் கிடைக்கவில்லை. அனுமதி வழங்கவும்.";
+        }, {
+            enableHighAccuracy: true,
+            maximumAge: 5000,
+            timeout: 15000
+        });
+    }
+
+    function renderShops() {
+        const list = document.getElementById('shopList');
+        if (shops.length === 0) {
+            list.innerHTML = "<p style='color:#666;'>கடைகள் எதுவும் இல்லை.</p>";
+            return;
+        }
+
+        list.innerHTML = shops.map(shop => `
+            <div class="shop-item ${shop.alerted ? 'alert-active' : ''}">
+                <span class="shop-label">கடையின் பெயர்:</span>
+                <div>
+                    <span class="shop-title">${escapeHtml(shop.name)}</span>
+                    ${shop.lastDistance !== null ? `<span class="distance-badge">${shop.lastDistance} கி.மீ</span>` : ''}
+                </div>
+
+                <div class="items-box">
+                    <strong>வாங்க வேண்டிய பொருட்கள்:</strong><br>
+                    ${shop.items ? escapeHtml(shop.items).replace(/\n/g, '<br>') : '<span style="color:#777;">இன்னும் பொருட்கள் சேர்க்கப்படவில்லை</span>'}
+                </div>
+
+                ${editingShopId === shop.id ? `
+                    <div style="background:#eef4fc; padding:10px; border-radius:6px; margin-top:8px;">
+                        <textarea id="edit-items-${shop.id}" rows="3" placeholder="வாங்க வேண்டிய பொருட்களை இங்கே எழுதவும்...">${escapeHtml(shop.items)}</textarea>
+                        <button type="button" class="secondary" style="padding:8px; font-size:14px;" onclick="saveEditedItems(${shop.id})">பொருட்களைச் சேமி</button>
+                        <button type="button" style="background:#616161; padding:8px; font-size:14px;" onclick="cancelEdit()">ரத்து</button>
+                    </div>
+                ` : `
+                    <div style="margin-top: 8px;">
+                        <button type="button" class="edit-btn" onclick="startEditItems(${shop.id})">பொருட்கள் சேர் / திருத்து</button>
+                        ${shop.alerted ? `<button type="button" class="reset-btn" onclick="resetAlert(${shop.id})">மீண்டும் அலர்ட்</button>` : ''}
+                        <button type="button" class="danger" onclick="deleteShop(${shop.id})">நீக்கு</button>
+                    </div>
+                `}
+
+                <div style="font-size: 11px; color: #777; margin-top: 6px;">Location: ${shop.lat}, ${shop.lng}</div>
+            </div>
+        `).join('');
+    }
+
+    renderShops();
+</script>
+
+</body>
+</html>
